@@ -1,9 +1,9 @@
-# Integration — global-account-platform (GAP) OIDC
+# Integration — iam-platform (GAP) OIDC
 
 > 본 문서는 `erp-platform` 의 모든 서비스가 GAP 를 표준 OIDC IdP(SSO) 로 사용하는 방식을 1쪽으로 요약한다.
-> [GAP ADR-001](../../../global-account-platform/docs/adr/ADR-001-oidc-adoption.md) 의 erp-platform 적용본이며,
-> [scm-platform](../../../scm-platform/specs/integration/gap-integration.md) /
-> [finance-platform](../../../finance-platform/specs/integration/gap-integration.md) 의 같은 통합 패턴을 따른다.
+> [GAP ADR-001](../../../iam-platform/docs/adr/ADR-001-oidc-adoption.md) 의 erp-platform 적용본이며,
+> [scm-platform](../../../scm-platform/specs/integration/iam-integration.md) /
+> [finance-platform](../../../finance-platform/specs/integration/iam-integration.md) 의 같은 통합 패턴을 따른다.
 
 ---
 
@@ -12,7 +12,7 @@
 - `tenant_id` = `erp`
 - `tenant_type` = `B2B_ENTERPRISE` (내부-서비스 모델 — scm / finance 와 동일 type)
 - v1 = backend only — self-service signup endpoint 사용 안 함 (internal-system 경계 — 외부 공개 트래픽 없음). 모든 운영자 / 시스템 계정은
-  관리자 API ([account internal provisioning](../../../global-account-platform/specs/contracts/http/internal/account-internal-provisioning.md))
+  관리자 API ([account internal provisioning](../../../iam-platform/specs/contracts/http/internal/account-internal-provisioning.md))
   로 생성한다.
 
 ---
@@ -21,7 +21,7 @@
 
 | 항목 | 값 (dev 기본) | 환경 변수 |
 |---|---|---|
-| Issuer URL | `http://gap.local` | `OIDC_ISSUER_URL` |
+| Issuer URL | `http://iam.local` | `OIDC_ISSUER_URL` |
 | JWKS URI | `${OIDC_ISSUER_URL}/oauth2/jwks` | `JWT_JWKS_URI` |
 | OIDC Discovery | `${OIDC_ISSUER_URL}/.well-known/openid-configuration` | n/a |
 | Token endpoint | `${OIDC_ISSUER_URL}/oauth2/token` | n/a |
@@ -64,7 +64,7 @@ Secret 은 V0018 Flyway 시드에 BCrypt(strength=10) 해시로 저장.
 dev 평문 secret 은 `erp-dev` ([`.env.example`](../../.env.example) 의 `OIDC_INTERNAL_CLIENT_SECRET` 참고).
 production 은 `OIDC_INTERNAL_CLIENT_SECRET` 환경 변수로 교체 후 admin API 로 갱신.
 
-V0018 SQL 위치 — [`projects/global-account-platform/apps/auth-service/src/main/resources/db/migration/V0018__seed_erp_oidc_client.sql`](../../../global-account-platform/apps/auth-service/src/main/resources/db/migration/V0018__seed_erp_oidc_client.sql).
+V0018 SQL 위치 — [`projects/iam-platform/apps/auth-service/src/main/resources/db/migration/V0018__seed_erp_oidc_client.sql`](../../../iam-platform/apps/auth-service/src/main/resources/db/migration/V0018__seed_erp_oidc_client.sql).
 
 > **Edge Case — `sub` claim of client_credentials tokens**: `erp-platform-internal-services-client` 의
 > 토큰은 `sub == client_id` 이며 `email` / `roles` claim 이 없다. gateway 의 헤더
@@ -92,7 +92,7 @@ OIDC 표준 scope (`openid`, `profile`, `email`, `offline_access`) 는 콘솔 us
 
 1. **서명 검증** — GAP 의 JWKS 로 RS256 서명 검증.
 2. **표준 클레임 검증** — `exp`, `nbf`, `iat` (`JwtTimestampValidator`).
-3. **Issuer 검증** — SAS issuer + legacy `global-account-platform` 양쪽 허용 (D2-b deprecate 호환).
+3. **Issuer 검증** — SAS issuer + legacy `iam-platform` 양쪽 허용 (D2-b deprecate 호환).
 4. **Tenant 검증** — `tenant_id` claim 이 `erp` 또는 `*` (SUPER_ADMIN platform-scope) 인 경우만 통과. 그 외 (`wms`, `ecommerce`, `fan-platform`, `scm`, `finance`) → `tenant_mismatch` → 403 `TENANT_FORBIDDEN`.
 5. **Scope 검증** — 다운스트림 service 의 `SecurityConfig` 가 `X-Scopes` 헤더 또는 SecurityContext 의 `Jwt.getClaimAsString("scope")` 로 enforce.
 6. **internal-only 경계** — 외부(비-내부망·비-SSO) 트래픽은 게이트웨이/네트워크 정책에서 거부 (도메인 룰 E7).
@@ -101,7 +101,7 @@ OIDC 표준 scope (`openid`, `profile`, `email`, `offline_access`) 는 콘솔 us
 
 ## platform-console Operator Read Consumer (ADR-MONO-013)
 
-> 본 절은 [ADR-MONO-013](../../../../docs/adr/ADR-MONO-013-platform-console-foundation.md) (ACCEPTED 2026-05-16) Model B 의 erp-side **(B) document/accept** 다. **새 capability·auth model·OAuth client·route·code 변경이 아니다** — 위 § Token 검증 규칙 의 *기존* 체인 (#1 JWKS RS256 + #3 issuer + #4 tenant `erp`/`*` + #6 internal-only 경계) 이 이미 허용하는 것을 명시적으로 기록할 뿐이다. erp 도메인 거버넌스는 [ADR-MONO-016](../../../../docs/adr/ADR-MONO-016-erp-platform-bootstrap.md) 그대로이며 본 절로 재결정되지 않는다. 선행 동형: scm 의 [`TASK-SCM-BE-015`](../../../scm-platform/specs/integration/gap-integration.md) (Phase 4) + finance 의 [`TASK-FIN-BE-005`](../../../finance-platform/specs/integration/gap-integration.md#platform-console-operator-read-consumer-adr-mono-013) (Phase 5) — 본 절은 그 **Phase 6 analog** 이며, erp 는 finance 와 동일하게 `gateway-public-routes.md` 가 존재하지 않으므로 **finance 2-file shape** 를 답습한다 (scm 3-file 아님).
+> 본 절은 [ADR-MONO-013](../../../../docs/adr/ADR-MONO-013-platform-console-foundation.md) (ACCEPTED 2026-05-16) Model B 의 erp-side **(B) document/accept** 다. **새 capability·auth model·OAuth client·route·code 변경이 아니다** — 위 § Token 검증 규칙 의 *기존* 체인 (#1 JWKS RS256 + #3 issuer + #4 tenant `erp`/`*` + #6 internal-only 경계) 이 이미 허용하는 것을 명시적으로 기록할 뿐이다. erp 도메인 거버넌스는 [ADR-MONO-016](../../../../docs/adr/ADR-MONO-016-erp-platform-bootstrap.md) 그대로이며 본 절로 재결정되지 않는다. 선행 동형: scm 의 [`TASK-SCM-BE-015`](../../../scm-platform/specs/integration/iam-integration.md) (Phase 4) + finance 의 [`TASK-FIN-BE-005`](../../../finance-platform/specs/integration/iam-integration.md#platform-console-operator-read-consumer-adr-mono-013) (Phase 5) — 본 절은 그 **Phase 6 analog** 이며, erp 는 finance 와 동일하게 `gateway-public-routes.md` 가 존재하지 않으므로 **finance 2-file shape** 를 답습한다 (scm 3-file 아님).
 
 [`platform-console`](../../../platform-console/PROJECT.md) 은 별도의 ADR-MONO-013-governed 프로젝트로, **Model B(콘솔이 유일한 프론트엔드)** 하에 erp 의 운영자 화면을 erp 의 **기존 read API 를 server-side 호출**하여 렌더한다. erp 는 backend-only 를 유지한다 (§ 3.3; ADR-MONO-016 § D3.1 *"platform-console parity-slice as binding UI decision"* 가 이를 명시; `PROJECT.md` 가 `frontend-app` service_type 을 두지 않는 것이 정상).
 
@@ -140,11 +140,11 @@ dev 토큰 발급:
 ```bash
 curl -u erp-platform-internal-services-client:erp-dev \
      -d "grant_type=client_credentials&scope=erp.read" \
-     http://gap.local/oauth2/token
+     http://iam.local/oauth2/token
 ```
 
 응답 JWT decode 시 검증해야 할 claim:
-- `iss` = `http://gap.local`
+- `iss` = `http://iam.local`
 - `aud` = `erp-platform-internal-services-client`
 - `tenant_id` = `erp`
 - `scope` = `erp.read`
@@ -157,17 +157,17 @@ curl -u erp-platform-internal-services-client:erp-dev \
 - [ ] dev / stg / prod 별 `OIDC_ISSUER_URL` 확정.
 - [ ] 콘솔 user-flow 도입 시점에 `erp-platform-user-flow-client` 의 V0NN 시드 추가 + redirect URI 갱신.
 - [ ] `erp-platform-internal-services-client` 의 client_secret 을 secret manager 로 회전 (production).
-- [ ] D2-b deprecation 윈도우 종료 시 allowed-issuers 에서 `global-account-platform` 제거.
+- [ ] D2-b deprecation 윈도우 종료 시 allowed-issuers 에서 `iam-platform` 제거.
 - [ ] GAP 의 `erp` 테넌트 (V0018 account-service 시드) 는 TASK-MONO-119 에서 등록됨.
 
 ---
 
 ## 참조
 
-- [GAP ADR-001](../../../global-account-platform/docs/adr/ADR-001-oidc-adoption.md) — GAP IdP 승급
-- [GAP auth-api.md § OAuth2 Clients](../../../global-account-platform/specs/contracts/http/auth-api.md)
+- [GAP ADR-001](../../../iam-platform/docs/adr/ADR-001-oidc-adoption.md) — GAP IdP 승급
+- [GAP auth-api.md § OAuth2 Clients](../../../iam-platform/specs/contracts/http/auth-api.md)
 - [platform/contracts/jwt-standard-claims.md](../../../../platform/contracts/jwt-standard-claims.md) — JWT 클레임 표준
-- [scm-platform 의 동일 통합](../../../scm-platform/specs/integration/gap-integration.md) — reference pattern
-- [finance-platform 의 동일 통합](../../../finance-platform/specs/integration/gap-integration.md) — reference pattern
+- [scm-platform 의 동일 통합](../../../scm-platform/specs/integration/iam-integration.md) — reference pattern
+- [finance-platform 의 동일 통합](../../../finance-platform/specs/integration/iam-integration.md) — reference pattern
 - TASK-MONO-119 — GAP V0018 erp-platform OIDC/tenant 시드 (V0018 auth: `erp-platform-internal-services-client`, V0018 account: `erp` tenant)
 - TASK-ERP-BE-001 — 본 통합의 첫 구현 태스크 (masterdata-service bootstrap)
