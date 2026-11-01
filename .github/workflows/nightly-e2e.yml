@@ -80,8 +80,6 @@ name: Nightly E2E (full-stack web-store + 5 backend full suites + cross-project 
 #      모집단은 자기 `needs` 이고, 그것이 선언된 잡 수와 어긋나면 스스로 빨개진다.
 
 on:
-  schedule:
-    - cron: '0 18 * * *'  # UTC 18:00 = KST 03:00
   push:
     branches: [main]
   workflow_dispatch:

@@ -1,4 +1,4 @@
-rootProject.name = 'monorepo-lab'
+rootProject.name = 'erp-platform'
 
 // Shared libraries (at repo root)
 //
@@ -194,29 +194,29 @@ include(
 // yet — TASK-ERP-BE-001 implements it. This bootstrap intentionally resets the
 // libs/ churn clock (ADR-MONO-003a § D2.1, recorded in ADR-MONO-016 § 3.3).
 include(
-    'projects:erp-platform:apps:masterdata-service',
+    'apps:masterdata-service',
     // TASK-ERP-BE-007: read-model-service first increment — masterdata change
     // event consumer + integrated employee org-view read API (rest-api +
     // event-consumer, CQRS read-model; ADR-MONO-016 §D3 forward-decl realised).
-    'projects:erp-platform:apps:read-model-service',
+    'apps:read-model-service',
     // TASK-ERP-BE-009: approval-service first increment — Approval Workflow
     // bounded context (ApprovalRequest aggregate + single-stage state machine +
     // no-self-approval + idempotent transitions + immutable audit + masterdata
     // subject ref-check; rest-api producer; ADR-MONO-016 §D3 forward-decl realised).
-    'projects:erp-platform:apps:approval-service',
+    'apps:approval-service',
     // TASK-ERP-BE-011: notification-service first increment — approval-notification
     // fan-out (event-consumer + rest-api inbox dual-type). Consumes the 4
     // erp.approval.*.v1 topics, resolves recipient + renders, persists in-app
     // Notification + Category C delivery (IN_APP), serves a recipient-scoped
     // inbox. Terminal consumer (no outbox; ADR-MONO-016 §D3 forward-decl realised).
-    'projects:erp-platform:apps:notification-service',
+    'apps:notification-service',
     // TASK-MONO-357 (ADR-MONO-048 D7 step 4): gateway-service — no longer "deferred
     // to v2". It was deferred because standing a gateway up meant hand-copying ~15
     // classes; libs/java-gateway removed that cost. Until now Traefik routed erp.local
     // straight at the four backend services by PathPrefix — a reverse proxy with no JWT
     // validation, no identity-header strip and no rate limit, in plain violation of
     // platform/api-gateway-policy.md L13/L14 (TASK-MONO-347).
-    'projects:erp-platform:apps:gateway-service'
+    'apps:gateway-service'
 )
 
 // Project: platform-console — no Gradle module.

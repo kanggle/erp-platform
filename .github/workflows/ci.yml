@@ -506,7 +506,7 @@ jobs:
             finance:
               - 'projects/finance-platform/**'
             erp:
-              - 'projects/erp-platform/**'
+              - '**'
             # TASK-PC-FE-021: console-web, so the `frontend-e2e-smoke`
             # platform-console-web stage activates when the FE app or its
             # docker-compose surface changes. Pure-positive + AND-combined with
@@ -3063,11 +3063,11 @@ jobs:
         :projects:finance-platform:apps:ledger-service:check
         :projects:finance-platform:apps:gateway-service:check
       GRADLE_TASKS_ERP: >-
-        :projects:erp-platform:apps:masterdata-service:check
-        :projects:erp-platform:apps:read-model-service:check
-        :projects:erp-platform:apps:approval-service:check
-        :projects:erp-platform:apps:notification-service:check
-        :projects:erp-platform:apps:gateway-service:check
+        :apps:masterdata-service:check
+        :apps:read-model-service:check
+        :apps:approval-service:check
+        :apps:notification-service:check
+        :apps:gateway-service:check
 
     steps:
       - name: Checkout
@@ -4069,15 +4069,15 @@ jobs:
     uses: ./.github/workflows/_integration.yml
     with:
       gradle-tasks: >-
-        :projects:erp-platform:apps:masterdata-service:integrationTest
-        :projects:erp-platform:apps:read-model-service:integrationTest
-        :projects:erp-platform:apps:approval-service:integrationTest
-        :projects:erp-platform:apps:notification-service:integrationTest
-        :projects:erp-platform:apps:gateway-service:integrationTest
+        :apps:masterdata-service:integrationTest
+        :apps:read-model-service:integrationTest
+        :apps:approval-service:integrationTest
+        :apps:notification-service:integrationTest
+        :apps:gateway-service:integrationTest
       artifact-name: erp-integration-test-reports
       report-paths: |
-        projects/erp-platform/apps/*/build/reports/tests/integrationTest/
-        projects/erp-platform/apps/*/build/test-results/integrationTest/
+        apps/*/build/reports/tests/integrationTest/
+        apps/*/build/test-results/integrationTest/
 
   ecommerce-integration-tests:
     name: Integration (ecommerce ${{ matrix.shard }}, Testcontainers)

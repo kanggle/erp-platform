@@ -31,8 +31,6 @@ name: Federation Hardening E2E (Phase 8 cross-product, nightly)
 # existing producer read endpoints (ADR-018 § 3.3 zero-retrofit sixth confirmation).
 
 on:
-  schedule:
-    - cron: '0 19 * * *'  # UTC 19:00 = KST 04:00 (1h after nightly-e2e.yml)
   workflow_dispatch:
 
 # Scoped to the monorepo (extracted portfolio repos have no backend stack).
@@ -93,7 +91,7 @@ jobs:
           :projects:scm-platform:apps:inventory-visibility-service:bootJar
           :projects:scm-platform:apps:gateway-service:bootJar
           :projects:scm-platform:apps:demand-planning-service:bootJar
-          :projects:erp-platform:apps:masterdata-service:bootJar
+          :apps:masterdata-service:bootJar
           :projects:wms-platform:apps:inbound-service:bootJar
           --no-daemon --stacktrace
 
@@ -117,7 +115,7 @@ jobs:
             projects/scm-platform/apps/inventory-visibility-service/build/libs/inventory-visibility-service.jar
             projects/scm-platform/apps/gateway-service/build/libs/gateway-service.jar
             projects/scm-platform/apps/demand-planning-service/build/libs/demand-planning-service.jar
-            projects/erp-platform/apps/masterdata-service/build/libs/masterdata-service.jar
+            apps/masterdata-service/build/libs/masterdata-service.jar
           retention-days: 1
 
   # ===========================================================================
@@ -215,9 +213,9 @@ jobs:
              projects/scm-platform/apps/demand-planning-service/build/libs/demand-planning-service.jar
 
           # erp-platform
-          mkdir -p projects/erp-platform/apps/masterdata-service/build/libs/
+          mkdir -p apps/masterdata-service/build/libs/
           mv artifact-staging/erp-platform/apps/masterdata-service/build/libs/masterdata-service.jar \
-             projects/erp-platform/apps/masterdata-service/build/libs/masterdata-service.jar
+             apps/masterdata-service/build/libs/masterdata-service.jar
 
       - name: Build console-web (Next.js standalone production)
         working-directory: projects/platform-console/apps/console-web
